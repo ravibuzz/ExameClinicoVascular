@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado de Cirurgia Vascular - Padrão Ouro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
+        .option-btn { transition: all 0.2s ease-in-out; }
+        .option-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Custom scrollbar for comments section */
+        .comments-section::-webkit-scrollbar { width: 6px; }
+        .comments-section::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .comments-section::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .comments-section::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+                <i class="fa-solid fa-heart-pulse"></i>
+                Simulado de Cirurgia Vascular
+            </h1>
+            <div id="score-display" class="hidden font-semibold bg-blue-700 px-3 py-1 rounded-full text-sm">
+                Acertos: <span id="score-count">0</span>/15
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4 md:p-6">
+        <div class="max-w-4xl w-full">
+            
+            <!-- Welcome Screen -->
+            <div id="welcome-screen" class="bg-white rounded-2xl shadow-xl p-8 md:p-12 text-center fade-in">
+                <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl">
+                    <i class="fa-solid fa-user-doctor"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Treinamento Clínico Avançado</h2>
+                <p class="text-gray-600 mb-8 max-w-2xl mx-auto text-lg">
+                    15 questões inéditas focadas em raciocínio clínico integrado (Sistema Arterial, Venoso, Linfático e Imagem). Prepare-se para provas de residência e ENARE com casos clínicos complexos.
+                </p>
+                <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-lg transition-colors shadow-lg shadow-blue-500/30 w-full sm:w-auto">
+                    Iniciar Simulado <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quiz-screen" class="hidden fade-in">
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                    
+                    <!-- Progress Bar -->
+                    <div class="bg-gray-200 h-2 w-full">
+                        <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div class="p-6 md:p-8">
+                        <!-- Question Header -->
+                        <div class="flex justify-between items-center mb-6">
+                            <span id="question-category" class="text-sm font-bold tracking-wider text-blue-600 uppercase bg-blue-50 px-3 py-1 rounded-full">
+                                Categoria
+                            </span>
+                            <span class="text-gray-500 font-medium text-sm">
+                                Questão <span id="current-q-num">1</span> de 15
+                            </span>
+                        </div>
+
+                        <!-- Question Text -->
+                        <h3 id="question-text" class="text-lg md:text-xl text-gray-800 leading-relaxed mb-8 font-medium">
+                            Texto da questão vai aqui.
+                        </h3>
+
+                        <!-- Options -->
+                        <div id="options-container" class="space-y-3 mb-8">
+                            <!-- Options will be injected here via JS -->
+                        </div>
+
+                        <!-- Feedback Section (Hidden initially) -->
+                        <div id="feedback-container" class="hidden mb-8 border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
+                            <div class="bg-gray-200 px-4 py-2 font-bold text-gray-700 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check"></i> Gabarito Comentado
+                            </div>
+                            <div id="feedback-content" class="p-4 space-y-4 comments-section max-h-96 overflow-y-auto text-sm text-gray-700">
+                                <!-- Comments will be injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-col sm:flex-row gap-4 justify-end">
+                            <button id="verify-btn" onclick="verifyAnswer()" disabled class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3 px-8 rounded-xl transition-colors w-full sm:w-auto">
+                                Verificar Resposta
+                            </button>
+                            <button id="next-btn" onclick="nextQuestion()" class="hidden bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-xl transition-colors w-full sm:w-auto">
+                                Próxima <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Screen -->
+            <div id="results-screen" class="hidden bg-white rounded-2xl shadow-xl p-8 md:p-12 text-center fade-in">
+                <div id="result-icon" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-5xl">
+                    <!-- Icon injected via JS -->
+                </div>
+                <h2 id="result-title" class="text-3xl font-bold text-gray-900 mb-2">Simulado Concluído!</h2>
+                <p id="result-message" class="text-gray-600 mb-8 text-lg">Você finalizou o treinamento.</p>
+                
+                <div class="bg-gray-50 rounded-2xl p-6 mb-8 max-w-sm mx-auto border border-gray-100">
+                    <div class="text-5xl font-black text-blue-600 mb-2">
+                        <span id="final-score">0</span><span class="text-2xl text-gray-400 font-medium">/15</span>
+                    </div>
+                    <p class="text-gray-500 font-medium uppercase tracking-wide text-sm">Acertos</p>
+                </div>
+
+                <button onclick="restartQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-lg transition-colors w-full sm:w-auto">
+                    <i class="fa-solid fa-rotate-right mr-2"></i> Refazer Simulado
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Database of Questions
+        const questionsData = [
+            {
+                category: "Sistema Arterial",
+                text: "Um paciente do sexo masculino, 68 anos, tabagista de longa data (carga tabágica de 50 anos-maço) e diabético, comparece ao ambulatório queixando-se de dor em peso na panturrilha direita que surge invariavelmente após caminhar cerca de 200 metros no plano. A dor alivia completamente após 3 a 5 minutos de repouso em pé. Durante o exame físico, o médico assistente realiza uma manobra em que eleva o membro inferior do paciente a 60 graus por alguns minutos e, em seguida, solicita que o paciente coloque a perna pendente para fora da maca. Observa-se rápida palidez na elevação e, ao abaixar o membro, surge uma coloração vermelho-intensa tardia (rubor dependente). Sobre a fisiopatologia do achado clínico ao abaixar o membro, assinale a alternativa correta:",
+                options: [
+                    { id: "A", text: "Ocorre devido à falência do sistema venoso profundo, que não consegue drenar o fluxo sanguíneo contra a gravidade.", isCorrect: false },
+                    { id: "B", text: "É mediada pelo relaxamento exacerbado dos esfíncteres pré-capilares em resposta à hipóxia tecidual e acúmulo de metabólitos locais.", isCorrect: true },
+                    { id: "C", text: "Representa a cianose fixa da microcirculação, indicando necrose iminente e falência circulatória capilar.", isCorrect: false },
+                    { id: "D", text: "A coloração vermelho-intensa é resultado direto do aumento da pressão hidrostática arterial vencendo a estenose aterosclerótica.", isCorrect: false },
+                    { id: "E", text: "Trata-se de um reflexo miogênico compensatório mediado pelo sistema nervoso simpático central para aumento do débito cardíaco local.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. O quadro descrito (claudicação intermitente) é tipicamente arterial, não venoso.",
+                    "B": "Correta. A elevação seguida de dependência descreve o Teste de Buerger, que avalia a hiperemia reativa. Após a isquemia induzida pela elevação, os esfíncteres pré-capilares relaxam devido à hipóxia e acúmulo de metabólitos, causando uma vasodilatação exagerada ao abaixar a perna, o que resulta no rubor dependente.",
+                    "C": "Incorreta. A cianose fixa é persistente e não melhora facilmente com a elevação ou abaixamento, indicando falência e risco de gangrena. O rubor reativo é uma resposta vascular transitória.",
+                    "D": "Incorreta. O rubor não é puramente pressão hidrostática vencendo estenose, mas um fenômeno de resposta vasomotora microcirculatória (esfíncteres pré-capilares).",
+                    "E": "Incorreta. A resposta é mediada por fatores metabólicos locais (hipóxia, CO2, pH), não por reflexo simpático central."
+                }
+            },
+            {
+                category: "Sistema Arterial",
+                text: "Mulher, 72 anos, portadora de hipertensão arterial sistêmica e dislipidemia, é avaliada por queixa de desconforto abdominal difuso, tipo cólica, que se inicia cerca de 30 a 45 minutos após as refeições. A dor tem se tornado mais intensa nos últimos meses. A paciente relata que passou a evitar se alimentar por medo da dor, o que resultou em uma perda ponderal de 8 kg no último semestre. O exame físico abdominal é inocente, sem massas ou visceromegalias. Considerando o diagnóstico mais provável para o quadro descrito, a fisiopatologia subjacente assemelha-se mais intimamente a qual das seguintes condições?",
+                options: [
+                    { id: "A", text: "Trombose venosa profunda íleo-femoral.", isCorrect: false },
+                    { id: "B", text: "Úlcera venosa de estase em região maleolar medial.", isCorrect: false },
+                    { id: "C", text: "Claudicação intermitente de membros inferiores.", isCorrect: true },
+                    { id: "D", text: "Linfedema primário congênito.", isCorrect: false },
+                    { id: "E", text: "Erisipela bolhosa de repetição.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. A trombose venosa profunda não compartilha o mecanismo de dor isquêmica pós-esforço digestivo do quadro relatado.",
+                    "B": "Incorreta. A úlcera venosa é por hipertensão venosa crônica, mecanismo diferente da isquemia mesentérica.",
+                    "C": "Correta. O quadro clínico descreve perfeitamente a 'claudicação mesentérica' (ou angina mesentérica). Sua fisiopatologia funciona de forma análoga à claudicação intermitente de membros inferiores. Em ambas, há aumento da demanda de oxigênio (muscular ao caminhar, ou intestinal após comer) que não é suprida devido a uma limitação fixa do fluxo sanguíneo por aterosclerose, gerando dor.",
+                    "D": "Incorreta. Linfedema é defeito de drenagem linfática, sem relação com isquemia pós-prandial.",
+                    "E": "Incorreta. Erisipela é quadro infeccioso bacteriano."
+                }
+            },
+            {
+                category: "Sistema Arterial",
+                text: "Paciente de 75 anos, portador de doença renal crônica dialítica e diabetes mellitus tipo 2 há 25 anos, é encaminhado para avaliação de risco cardiovascular pré-operatório. O paciente é assintomático do ponto de vista vascular periférico, negando claudicação. Ao realizar a aferição do Índice Tornozelo-Braquial (ITB) em repouso com manguito e Doppler portátil, o residente encontra uma pressão sistólica braquial de 140 mmHg e uma pressão sistólica na artéria tibial posterior de 210 mmHg (ITB = 1,5). Com base nesse achado, a conduta/interpretação mais adequada é:",
+                options: [
+                    { id: "A", text: "Descartar doença arterial obstrutiva periférica, uma vez que valores de ITB > 1,3 indicam excelente perfusão tecidual e ausência de estenoses.", isCorrect: false },
+                    { id: "B", text: "Considerar o exame falsamente normal ou elevado devido à provável calcificação da camada média arterial, que torna o vaso incompressível, necessitando de métodos diagnósticos adicionais.", isCorrect: true },
+                    { id: "C", text: "Diagnosticar isquemia crítica, visto que a discrepância de pressões indica oclusão arterial proximal com formação de rede colateral exuberante.", isCorrect: false },
+                    { id: "D", text: "Indicar imediatamente a realização de uma prova de esteira, pois a claudicação está mascarada pela neuropatia diabética.", isCorrect: false },
+                    { id: "E", text: "Suspeitar de aneurisma de aorta abdominal, que está gerando um aumento espúrio da pressão hidrostática distal.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Valores acima de 1,3 não indicam perfusão excelente, mas sim enrijecimento/endurecimento da parede vascular (falso alto).",
+                    "B": "Correta. Em pacientes diabéticos e com doença renal crônica, frequentemente ocorre a calcificação da camada média (esclerose de Mönckeberg). Isso torna a artéria rígida e incompressível pelo manguito, gerando pressões sistólicas artificialmente elevadas no tornozelo e falseando o ITB para cima (>1,3).",
+                    "C": "Incorreta. Oclusão proximal reduziria o ITB (<0,9) e não causaria um valor elevado.",
+                    "D": "Incorreta. Prova de esteira é útil para elucidar claudicação, mas em pacientes com artérias incompressíveis o método indireto de aferição de pressão continuará falho.",
+                    "E": "Incorreta. Aneurisma de aorta não gera aumento pressórico sistólico distal dessa magnitude no exame."
+                }
+            },
+            {
+                category: "Sistema Arterial",
+                text: "Durante o ambulatório de feridas complexas, você atende dois pacientes. O Paciente A apresenta uma lesão na borda lateral do pé direito, com fundo pálido, extremidade fria, ausência de pulsos distais e relato de dor intensa que piora quando eleva a perna. O Paciente B apresenta uma lesão próxima ao maléolo medial esquerdo, leito úmido, bordas irregulares, presença de manchas acastanhadas na pele adjacente e dor que alivia ao elevar o membro. Sobre esses quadros, é correto afirmar:",
+                options: [
+                    { id: "A", text: "A lesão do Paciente A tem origem linfática crônica, enquanto a do Paciente B é microangiopática.", isCorrect: false },
+                    { id: "B", text: "A dor no Paciente A ocorre por aumento da pressão capilar, e no Paciente B por isquemia tecidual.", isCorrect: false },
+                    { id: "C", text: "O Paciente A apresenta uma úlcera arterial clássica, enquanto o Paciente B apresenta uma úlcera venosa típica.", isCorrect: true },
+                    { id: "D", text: "Ambas as lesões possuem indicação formal de desbridamento cirúrgico imediato e terapia compressiva inelástica.", isCorrect: false },
+                    { id: "E", text: "A hiperpigmentação no Paciente B é decorrente de isquemia crônica e atrofia dos anexos cutâneos.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. A lesão de A é macrovascular (arterial) e a de B é de etiologia venosa crônica.",
+                    "B": "Incorreta. É o inverso: a dor arterial (A) é por isquemia, e a venosa (B) é relacionada ao acúmulo e aumento de pressão venosa.",
+                    "C": "Correta. O paciente A apresenta clínica clássica de úlcera arterial (extremidade do pé, seca, pálida, sem pulsos, piora com elevação). O B tem úlcera venosa típica (maléolo medial, úmida, bordas irregulares, melhora com elevação, associada a dermatite ocre/hiperpigmentação).",
+                    "D": "Incorreta. Terapia compressiva é absolutamente contraindicada na isquemia arterial grave (Paciente A), pois piora a perfusão.",
+                    "E": "Incorreta. A hiperpigmentação (dermite ocre) no B decorre de estase venosa crônica e extravasamento de hemácias (hemossiderina), não de isquemia."
+                }
+            },
+            {
+                category: "Sistema Arterial",
+                text: "Um homem de 58 anos queixa-se de dor na panturrilha esquerda ao caminhar, mas seu Índice Tornozelo-Braquial (ITB) em repouso é de 0,95, considerado limítrofe/normal. Para esclarecer se a dor tem origem vascular isquêmica ou musculoesquelética, o médico solicita um teste de esteira padronizado (3,5 km/h, 12% de inclinação). Se a dor do paciente for de fato uma claudicação intermitente de origem arterial, qual comportamento fisiológico é esperado no pós-esforço imediato?",
+                options: [
+                    { id: "A", text: "Manutenção do ITB com aumento da pressão sistólica braquial.", isCorrect: false },
+                    { id: "B", text: "Queda significativa da pressão arterial sistólica no tornozelo e redução do ITB em relação ao repouso.", isCorrect: true },
+                    { id: "C", text: "Elevação isolada da pressão sistólica no tornozelo devido à hiperemia reativa local.", isCorrect: false },
+                    { id: "D", text: "Redução da dor durante a progressão do esforço pela abertura de esfíncteres pré-capilares.", isCorrect: false },
+                    { id: "E", text: "Inversão do fluxo ao Doppler para um padrão trifásico de alta resistência.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Na claudicação verdadeira, a pressão no tornozelo não se mantém estável.",
+                    "B": "Correta. Na presença de estenose arterial, a vasodilatação muscular induzida pelo exercício demanda um aumento de fluxo que a artéria doente não consegue suprir. Isso leva a um 'roubo' de fluxo para o músculo e queda significativa da pressão distal e do ITB medidos imediatamente após o esforço, confirmando o diagnóstico.",
+                    "C": "Incorreta. A pressão distal cai devido à falta de fluxo adequado ante a resistência muscular diminuída.",
+                    "D": "Incorreta. A dor aumenta progressivamente com o esforço devido à isquemia crescente.",
+                    "E": "Incorreta. O fluxo pós-esforço isquêmico torna-se de baixa resistência (monofásico) compensatório, não trifásico de alta resistência."
+                }
+            },
+            {
+                category: "Sistema Venoso",
+                text: "Mulher, 42 anos, multipara, relata dor em membros inferiores que descreve como 'peso e cansaço'. Informa que a sintomatologia é insidiosa, piorando no final da tarde, especialmente nos dias em que trabalha em pé como balconista. Nota inchaço na região dos tornozelos que melhora significativamente pela manhã, após dormir. Nega dor ao caminhar. Sobre a fisiopatologia e apresentação da queixa desta paciente, é correto afirmar que:",
+                options: [
+                    { id: "A", text: "O quadro é típico de insuficiência arterial, sendo a dor gerada pela discrepância entre a oferta e a demanda de oxigênio muscular.", isCorrect: false },
+                    { id: "B", text: "A dor se deve ao acúmulo de sangue e aumento da pressão nas veias secundário à disfunção valvar, irritando tecidos adjacentes.", isCorrect: true },
+                    { id: "C", text: "A melhora com a elevação do membro sugere que o sistema venoso profundo está ocluído por trombos crônicos.", isCorrect: false },
+                    { id: "D", text: "O inchaço maleolar matutino é o principal indicativo clínico de que a bomba muscular da panturrilha está hipertrófica.", isCorrect: false },
+                    { id: "E", text: "A dor descrita é do tipo claudicação intermitente venosa, classicamente desencadeada pela marcha.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. O quadro insidioso com peso, inchaço que melhora ao elevar e piora no final do dia é clássico venoso, não arterial.",
+                    "B": "Correta. A dor venosa ocorre pelo acúmulo de sangue e aumento da pressão nas veias com válvulas incompetentes, causando estase, vazamento de líquido e irritação dos tecidos adjacentes, gerando sensação de peso e cansaço.",
+                    "C": "Incorreta. Se houvesse oclusão profunda, a elevação não seria tão efetiva na melhora pois a drenagem central estaria muito prejudicada. O quadro é típico de insuficiência venosa superficial.",
+                    "D": "Incorreta. Inchaço indica exsudação capilar por hipertensão venosa crônica, não hipertrofia muscular.",
+                    "E": "Incorreta. Claudicação venosa ocorre durante a marcha e é secundária a obstrução profunda severa, diferente da sensação de peso em ortostase descrita."
+                }
+            },
+            {
+                category: "Sistema Venoso",
+                text: "Durante o exame físico de um paciente com varizes calibrosas em membro inferior direito, o cirurgião decide realizar a Manobra de Trendelenburg (Brodie-Trendelenburg). Com o paciente em decúbito dorsal e o membro elevado, um garrote é aplicado logo abaixo da virilha. Ao solicitar que o paciente fique em pé, com o garrote ainda mantido ocluindo a crossa da safena, observa-se que as varizes se enchem rapidamente de maneira progressiva de baixo para cima. O que esse achado semiológico específico (enchimento rápido com o garrote mantido) sugere?",
+                options: [
+                    { id: "A", text: "Incompetência valvar isolada da junção safeno-femoral (crossa da safena magna).", isCorrect: false },
+                    { id: "B", text: "Oclusão aguda do sistema venoso profundo.", isCorrect: false },
+                    { id: "C", text: "Presença de veias perfurantes incompetentes, com refluxo do sistema profundo para o superficial em níveis distais.", isCorrect: true },
+                    { id: "D", text: "Sistema venoso profundo e superficial perfeitamente íntegros e pérvios.", isCorrect: false },
+                    { id: "E", text: "Aneurisma de artéria poplítea com fístula arteriovenosa secundária.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Se o problema fosse apenas na crossa, as varizes permaneceriam vazias com o garrote mantido e só encheriam rápido 'de cima para baixo' ao soltar a compressão.",
+                    "B": "Incorreta. A oclusão aguda (TVP) causaria edema súbito e dor, não o padrão isolado de enchimento da manobra.",
+                    "C": "Correta. Se as varizes se enchem mesmo com o fluxo da junção safeno-femoral (crossa) ocluído, significa que o sangue está refluindo através de outras vias de comunicação, ou seja, de veias perfurantes incompetentes ao longo do trajeto da perna que trazem o sangue do profundo para o superficial.",
+                    "D": "Incorreta. O enchimento rápido indica incompetência valvar, não integridade.",
+                    "E": "Incorreta. Fístula AV gera fluxo contínuo pulsátil e frêmito, não o achado clássico do teste postural venoso."
+                }
+            },
+            {
+                category: "Sistema Venoso",
+                text: "Um paciente com queixa de varizes proeminentes e dor atípica é submetido à Manobra de Perthes. O examinador coloca um garrote na coxa do paciente em posição ortostática e solicita que ele caminhe pela sala durante alguns minutos. Após o exercício, o paciente relata piora importante da dor e sensação de tensão na perna, e o examinador nota que as varizes ficaram ainda mais túrgidas e ingurgitadas. A interpretação clássica e a consequência clínica deste achado são:",
+                options: [
+                    { id: "A", text: "O sistema venoso profundo está pérvio e a cirurgia de safenectomia está formalmente indicada.", isCorrect: false },
+                    { id: "B", text: "Há suspeita de obstrução ou insuficiência importante do sistema venoso profundo, o que contraindica a retirada isolada do sistema superficial.", isCorrect: true },
+                    { id: "C", text: "Confirma-se o diagnóstico de insuficiência exclusiva das veias perfurantes, devendo-se proceder com a escleroterapia.", isCorrect: false },
+                    { id: "D", text: "O achado representa o sinal de Homans positivo, diagnosticando embolia pulmonar iminente.", isCorrect: false },
+                    { id: "E", text: "A bomba muscular da panturrilha está suprindo a drenagem do sistema profundo, configurando um teste negativo.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Se o sistema profundo estivesse pérvio, o sangue seria drenado por ele, as varizes esvaziariam durante a marcha e o paciente sentiria alívio.",
+                    "B": "Correta. A manobra de Perthes avalia a patência do sistema venoso profundo. O garrote impede a drenagem superficial para cima. Ao caminhar, a bomba obriga o sangue para o sistema profundo. Se este estiver obstruído (ex: sequela de TVP), o sangue congestiona a perna, piorando a dor e as varizes. Retirar as varizes superficiais neste cenário (que estão servindo como via colateral) pode ser desastroso.",
+                    "C": "Incorreta. A piora maciça com a marcha com garrote superior indica falha do escoamento principal (profundo).",
+                    "D": "Incorreta. Sinal de Homans é dor à dorsiflexão passiva do pé, não se relaciona com garroteamento.",
+                    "E": "Incorreta. Piora da dor e ingurgitamento configuram um teste positivo para patologia profunda, a bomba não conseguiu esvaziar."
+                }
+            },
+            {
+                category: "Sistema Venoso",
+                text: "Gestante de 28 anos, primigesta no terceiro trimestre, procura o obstetra preocupada com o surgimento rápido de veias dilatadas e tortuosas nas pernas e na região vulvar, acompanhadas de ardência e sensação de peso. Ela questiona o motivo desse aparecimento, já que não possuía histórico prévio evidente. O médico explica os mecanismos fisiopatológicos envolvidos nas varizes gestacionais, que incluem fundamentalmente:",
+                options: [
+                    { id: "A", text: "O aumento da progesterona, que aumenta o tônus da parede venosa, somado à hipertensão arterial induzida pela gravidez.", isCorrect: false },
+                    { id: "B", text: "A compressão das veias pélvicas pelo útero gravídico associada à redução estrogênica que atrofia as válvulas venosas.", isCorrect: false },
+                    { id: "C", text: "O aumento da progesterona, que relaxa a parede venosa tornando-a complacente, associado à compressão mecânica das veias pélvicas pelo crescimento uterino, dificultando o retorno venoso.", isCorrect: true },
+                    { id: "D", text: "O estado de hipercoagulabilidade inerente à gestação, gerando microtromboses de repetição nas válvulas da veia safena parva.", isCorrect: false },
+                    { id: "E", text: "O aumento do débito cardíaco fetal, que sobrecarrega a circulação venosa materna através da placenta.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. A progesterona não aumenta o tônus, pelo contrário, ela relaxa a musculatura lisa (inclusive vascular).",
+                    "B": "Incorreta. O estrogênio não está reduzido na gestação e sua redução não atrofia as válvulas agudamente.",
+                    "C": "Correta. Fatores hormonais (alta progesterona relaxando a parede venosa, tornando-a complacente) somados a fatores mecânicos (útero em crescimento comprimindo veias pélvicas e ilíacas, elevando a pressão retrógrada) são a fisiopatologia clássica e central para o surgimento de varizes gestacionais.",
+                    "D": "Incorreta. Embora exista hipercoagulabilidade, a fisiopatologia das varizes gestacionais comuns não é via microtromboses valvares.",
+                    "E": "Incorreta. O débito fetal não possui influência hidráulica direta na circulação venosa dos membros inferiores da mãe."
+                }
+            },
+            {
+                category: "Sistema Venoso",
+                text: "A fotopletismografia (PPG) é um exame não invasivo utilizado para avaliação funcional da dinâmica venosa. O paciente é instruído a realizar movimentos repetidos de flexão plantar, ativando a bomba da panturrilha, seguido de repouso para a medição do tempo de enchimento venoso por um sensor infravermelho. Em um paciente com insuficiência venosa crônica e refluxo valvar significativo, o resultado clássico esperado ao final do exercício é:",
+                options: [
+                    { id: "A", text: "Ausência de esvaziamento venoso durante a flexão plantar.", isCorrect: false },
+                    { id: "B", text: "Tempo de enchimento venoso prolongado (> 40 segundos).", isCorrect: false },
+                    { id: "C", text: "Tempo de enchimento venoso rápido (encurtado), indicando que o sangue retorna rapidamente devido ao refluxo pelas válvulas incompetentes.", isCorrect: true },
+                    { id: "D", text: "Curva pletismográfica invertida, caracterizando fístula arteriovenosa profunda.", isCorrect: false },
+                    { id: "E", text: "Manutenção de um platô pressórico sem variações de volume.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. A contração muscular consegue esvaziar, o defeito está na retenção desse esvaziamento.",
+                    "B": "Incorreta. Um tempo de enchimento prolongado é normal, pois indica que o sangue tem que percorrer capilares de volta lentamente, já que as válvulas íntegras impedem que ele 'caia' de volta.",
+                    "C": "Correta. Na insuficiência venosa crônica, as válvulas falham. Ao relaxar a panturrilha, em vez do sangue demorar a preencher a veia via capilar, a coluna de sangue simplesmente reflui pela veia de cima para baixo quase imediatamente. O tempo de enchimento venoso torna-se encurtado (muito rápido).",
+                    "D": "Incorreta. A curva não se inverte dessa forma pela falência valvar.",
+                    "E": "Incorreta. Haverá variação durante e após o exercício, porém o retorno à linha de base (enchimento) será anormalmente rápido."
+                }
+            },
+            {
+                category: "Sistema Linfático e Imagem",
+                text: "Lactente de 3 meses de idade é trazido à consulta pediátrica devido a um inchaço progressivo e indolor em ambos os membros inferiores notado desde o nascimento. O edema é de consistência mole e não regride completamente quando as pernas são mantidas elevadas. A investigação descarta causas cardíacas, renais e hepáticas. Considerando a principal suspeita clínica de linfedema primário congênito, qual é a condição genética mais clássica e seu mecanismo fisiopatológico básico?",
+                options: [
+                    { id: "A", text: "Doença de Meige, caracterizada pela obstrução linfática por bridas amnióticas.", isCorrect: false },
+                    { id: "B", text: "Síndrome de Klippel-Trenaunay, caracterizada por fístulas arteriovenosas microscópicas.", isCorrect: false },
+                    { id: "C", text: "Doença de Milroy, caracterizada por falha estrutural, hipoplasia ou ausência funcional da drenagem linfática fetal.", isCorrect: true },
+                    { id: "D", text: "Filariose congênita, caracterizada pela transmissão vertical do parasita obliterando linfonodos pélvicos.", isCorrect: false },
+                    { id: "E", text: "Síndrome de Stewart-Treves, caracterizada por proliferação neoplásica dos canais linfáticos neonatais.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Doença de Meige é um linfedema primário precoce (infância tardia/puberdade), não congênito, e bridas amnióticas são deformidades mecânicas constritivas extrínsecas.",
+                    "B": "Incorreta. A Síndrome de Klippel-Trenaunay envolve malformações capilares, venosas e linfáticas associadas à hipertrofia do membro, quadro clínico mais complexo.",
+                    "C": "Correta. A causa mais comum de linfedema primário congênito (presente ao nascimento ou meses iniciais) é a Doença de Milroy, caracterizada por uma anomalia estrutural (hipoplasia ou agenesia) dos vasos linfáticos desde o período embrionário, gerando acúmulo de linfa.",
+                    "D": "Incorreta. Filariose é causa de linfedema secundário adquirido em áreas endêmicas (W. bancrofti), geralmente na fase adulta/jovem pela picada do mosquito.",
+                    "E": "Incorreta. Stewart-Treves é o angiossarcoma fatal que surge sobre uma área de linfedema crônico antigo, não uma doença neonatal."
+                }
+            },
+            {
+                category: "Sistema Linfático e Imagem",
+                text: "Paciente do sexo feminino, 55 anos, submetida a mastectomia radical com esvaziamento axilar à direita há 5 anos, apresenta edema crônico no membro superior direito. Durante o exame físico, o médico tenta pinçar e elevar uma pequena prega de pele na base do segundo quirodáctilo (dedo da mão) direita, mas não consegue, sentindo a pele espessada e rígida. Este sinal clínico recebe o nome de ____________ e indica ____________. Assinale a alternativa que preenche corretamente as lacunas.",
+                options: [
+                    { id: "A", text: "Sinal de Homans / trombose venosa profunda de repetição.", isCorrect: false },
+                    { id: "B", text: "Cacifo positivo / insuficiência cardíaca direita incipiente.", isCorrect: false },
+                    { id: "C", text: "Sinal de Schwartz / continuidade da coluna de refluxo venoso.", isCorrect: false },
+                    { id: "D", text: "Sinal de Stemmer / linfedema com fibrose do tecido subcutâneo devido ao acúmulo crônico de linfa.", isCorrect: true },
+                    { id: "E", text: "Sinal de Trendelenburg / incompetência valvar primária.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Sinal de Homans avalia dor na panturrilha para TVP.",
+                    "B": "Incorreta. Cacifo é a depressão na pele após pressão; a descrição foca na impossibilidade de pinçar o dorso do dedo.",
+                    "C": "Incorreta. Sinal de Schwartz (tap test) é a percussão venosa e percepção tátil da onda.",
+                    "D": "Correta. O Sinal de Stemmer ocorre pela deposição de líquido rico em proteínas (linfa estagnada) que deflagra proliferação de fibroblastos, fibrose e espessamento do tecido subcutâneo. É patognomônico de linfedema crônico estabelecido.",
+                    "E": "Incorreta. Trendelenburg na vascular é manobra postural para avaliar perfurantes/crossa."
+                }
+            },
+            {
+                category: "Sistema Linfático e Imagem",
+                text: "Um paciente com obesidade grave e história de insuficiência venosa crônica não tratada dá entrada no pronto-socorro com quadro de febre de 39°C, calafrios e uma placa eritematosa extensa na perna esquerda. A lesão é quente, intensamente dolorosa, com bordas bem definidas e elevadas. O exame físico revela fissuras descamativas nos espaços interdigitais dos pés. Qual a complicação infecciosa aguda apresentada, seu principal agente etiológico e a relação com a porta de entrada descrita?",
+                options: [
+                    { id: "A", text: "Linfangite carcinomatosa; Staphylococcus aureus; disseminação hematogênica espontânea.", isCorrect: false },
+                    { id: "B", text: "Erisipela; Streptococcus pyogenes (grupo A); entrada da bactéria através da quebra de barreira cutânea (micose interdigital).", isCorrect: true },
+                    { id: "C", text: "Celulite necrosante; Clostridium perfringens; infecção anaeróbia por isquemia microvascular.", isCorrect: false },
+                    { id: "D", text: "Flebite superficial; Escherichia coli; translocação bacteriana decorrente do edema crônico.", isCorrect: false },
+                    { id: "E", text: "Erisipela; Pseudomonas aeruginosa; infecção oportunista pelo contato da úlcera com água contaminada.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Linfangite carcinomatosa é neoplasia, não infecção bacteriana aguda.",
+                    "B": "Correta. O quadro (placa vermelha, quente, bordas bem definidas em alto relevo e febre alta) é a clínica clássica da Erisipela, infecção superficial e linfática. O principal patógeno é o Streptococcus pyogenes. A principal porta de entrada são ferimentos, micoses (frieiras/Tinea pedis) ou úlceras de estase prévias.",
+                    "C": "Incorreta. A descrição foca no aspecto de eritema de bordas nítidas sem crepitação ou necrose inicial que seriam típicas de mionecrose por Clostridium.",
+                    "D": "Incorreta. Flebite é inflamação no trajeto de uma veia com cordão palpável, não placa em tecido cutâneo generalizado.",
+                    "E": "Incorreta. O patógeno clássico da erisipela é o S. pyogenes. Pseudomonas acomete infecções de feridas profundas, pés diabéticos macerados e úlceras crônicas, mas raramente faz o quadro de celulite superficial/erisipela típica."
+                }
+            },
+            {
+                category: "Sistema Linfático e Imagem",
+                text: "Ao realizar um ultrassom Doppler colorido em uma artéria femoral superficial com suspeita de placa aterosclerótica significativa, o médico ultrassonografista observa a presença da placa reduzindo o lúmen do vaso. No exato ponto de maior estreitamento (estenose), com base nos princípios hemodinâmicos e do Efeito Doppler, qual a alteração espectral esperada no traçado do fluxo sanguíneo em comparação com um segmento normal pré-estenótico?",
+                options: [
+                    { id: "A", text: "Redução drástica da velocidade do fluxo para evitar o aumento da pressão local.", isCorrect: false },
+                    { id: "B", text: "Transformação do fluxo turbulento em um fluxo estritamente laminar de baixa energia.", isCorrect: false },
+                    { id: "C", text: "Aumento da velocidade do fluxo, turbulência pós-estenótica e possível modificação da onda normal (trifásica) para um padrão bifásico ou monofásico distalmente.", isCorrect: true },
+                    { id: "D", text: "Desaparecimento do som do Doppler, configurando o fenômeno de pseudo-oclusão acústica mediada pelo cálcio da placa.", isCorrect: false },
+                    { id: "E", text: "Redução da frequência do eco refletido (som mais grave) associada à diminuição do aliasing no Doppler colorido.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Pela equação da continuidade, se a área reduz, a velocidade do fluxo obrigatoriamente aumenta no ponto da estenose.",
+                    "B": "Incorreta. O fluxo ao passar pelo estreitamento e logo após se torna turbulento e de alta energia de cisalhamento, não laminar.",
+                    "C": "Correta. Hemodinamicamente, no ponto da estenose a velocidade do sangue aumenta muito (aliasing ao Doppler colorido). Imediatamente pós-estenose gera-se turbulência e alargamento da janela espectral. Distal à oclusão, o leito vascular dilata para puxar sangue (baixa resistência), transformando a onda natural trifásica em bifásica ou monofásica amortecida (Tardus-Parvus).",
+                    "D": "Incorreta. A placa calcificada pode causar sombra acústica no ultrassom B-mode, mas não há um 'desaparecimento do som' se houver fluxo; o som do doppler, na verdade, torna-se agudo devido à alta velocidade.",
+                    "E": "Incorreta. A frequência do sinal (e o som audível) aumenta, tornando-se mais aguda pela alta velocidade, além de causar piora/aumento do aliasing visual no espectro de cor."
+                }
+            },
+            {
+                category: "Sistema Linfático e Imagem",
+                text: "Um paciente encontra-se na sala de hemodinâmica para realização de uma angioplastia complexa devido a uma estenose crítica em artéria ilíaca, visualizada previamente em uma angiotomografia que apresentou artefatos devido à intensa calcificação parietal. Para garantir a definição precisa das características da placa (lipídica vs. calcificada), visualizar o lúmen real em corte transversal e assegurar o perfeito posicionamento e expansão do stent por dentro do vaso, a tecnologia invasiva mais adequada a ser utilizada em tempo real durante o procedimento é:",
+                options: [
+                    { id: "A", text: "Vein Viewer (transiluminação infravermelha).", isCorrect: false },
+                    { id: "B", text: "Ecodoppler portátil de onda contínua.", isCorrect: false },
+                    { id: "C", text: "Fotopletismografia (PPG).", isCorrect: false },
+                    { id: "D", text: "IVUS (Ultrassom Intravascular).", isCorrect: true },
+                    { id: "E", text: "Ressonância Magnética Vascular (Angio-RM) intraoperatória.", isCorrect: false }
+                ],
+                comments: {
+                    "A": "Incorreta. Vein viewer utiliza luz infravermelha para localizar veias muito superficiais para punção.",
+                    "B": "Incorreta. O doppler contínuo capta o som do fluxo, não forma a imagem transversal da placa, nem é usado intraluminalmente no intraoperatório.",
+                    "C": "Incorreta. PPG avalia enchimento capilar e venoso cutâneo, não visualiza estenoses arteriais centrais.",
+                    "D": "Correta. O Ultrassom Intravascular (IVUS) é introduzido dentro da artéria. Ele gera imagens em cortes transversais de altíssima definição, burlando os artefatos de calcificação da parede do vaso, permitindo caracterizar as placas perfeitamente e certificar se a abertura da malha do stent ficou adequada contra a parede arterial.",
+                    "E": "Incorreta. A angio-RM não é um método viável em sala de hemodinâmica, não pode ser feito com materiais/fios metálicos usuais, além de ser demorado."
+                }
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        let selectedOptionId = null;
+
+        const elements = {
+            welcomeScreen: document.getElementById('welcome-screen'),
+            quizScreen: document.getElementById('quiz-screen'),
+            resultsScreen: document.getElementById('results-screen'),
+            questionCategory: document.getElementById('question-category'),
+            currentQNum: document.getElementById('current-q-num'),
+            questionText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            verifyBtn: document.getElementById('verify-btn'),
+            nextBtn: document.getElementById('next-btn'),
+            progressBar: document.getElementById('progress-bar'),
+            scoreDisplay: document.getElementById('score-display'),
+            scoreCount: document.getElementById('score-count'),
+            feedbackContainer: document.getElementById('feedback-container'),
+            feedbackContent: document.getElementById('feedback-content'),
+            resultIcon: document.getElementById('result-icon'),
+            resultTitle: document.getElementById('result-title'),
+            resultMessage: document.getElementById('result-message'),
+            finalScore: document.getElementById('final-score')
+        };
+
+        function startQuiz() {
+            elements.welcomeScreen.classList.add('hidden');
+            elements.scoreDisplay.classList.remove('hidden');
+            elements.quizScreen.classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questionsData[currentQuestionIndex];
+            hasAnswered = false;
+            selectedOptionId = null;
+
+            // Update UI texts
+            elements.questionCategory.innerText = q.category;
+            elements.currentQNum.innerText = currentQuestionIndex + 1;
+            elements.questionText.innerText = q.text;
+            
+            // Progress Bar
+            const progressPercentage = ((currentQuestionIndex) / questionsData.length) * 100;
+            elements.progressBar.style.width = `${progressPercentage}%`;
+
+            // Reset UI states
+            elements.verifyBtn.classList.remove('hidden');
+            elements.verifyBtn.disabled = true;
+            elements.nextBtn.classList.add('hidden');
+            elements.feedbackContainer.classList.add('hidden');
+            elements.feedbackContent.innerHTML = '';
+
+            // Render Options
+            elements.optionsContainer.innerHTML = '';
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn w-full text-left p-4 rounded-xl border-2 border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50 focus:outline-none flex items-start gap-3 transition-colors`;
+                btn.innerHTML = `
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 border border-gray-200 letter-badge">
+                        ${opt.id}
+                    </div>
+                    <span class="text-gray-700 font-medium leading-relaxed mt-1">${opt.text}</span>
+                    <div class="ml-auto flex-shrink-0 w-6 h-6 mt-1 icon-container hidden text-xl"></div>
+                `;
+                btn.onclick = () => selectOption(btn, opt.id);
+                elements.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(btnElement, id) {
+            if (hasAnswered) return;
+
+            selectedOptionId = id;
+            
+            // Remove selection styling from all
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.remove('border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-gray-200', 'bg-white');
+                btn.querySelector('.letter-badge').classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                btn.querySelector('.letter-badge').classList.add('bg-gray-100', 'text-gray-600', 'border-gray-200');
+            });
+
+            // Add selection styling to target
+            btnElement.classList.remove('border-gray-200', 'bg-white');
+            btnElement.classList.add('border-blue-500', 'bg-blue-50');
+            const badge = btnElement.querySelector('.letter-badge');
+            badge.classList.remove('bg-gray-100', 'text-gray-600', 'border-gray-200');
+            badge.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+
+            elements.verifyBtn.disabled = false;
+        }
+
+        function verifyAnswer() {
+            if (!selectedOptionId || hasAnswered) return;
+            hasAnswered = true;
+
+            const q = questionsData[currentQuestionIndex];
+            const correctOption = q.options.find(opt => opt.isCorrect);
+            const isCorrect = selectedOptionId === correctOption.id;
+
+            if (isCorrect) {
+                score++;
+                elements.scoreCount.innerText = score;
+            }
+
+            // Reveal colors
+            const buttons = elements.optionsContainer.querySelectorAll('.option-btn');
+            buttons.forEach((btn, index) => {
+                btn.disabled = true; // Disable clicks
+                const optId = q.options[index].id;
+                const iconContainer = btn.querySelector('.icon-container');
+                const badge = btn.querySelector('.letter-badge');
+                iconContainer.classList.remove('hidden');
+
+                // Reset general border first
+                btn.classList.remove('border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-gray-200', 'bg-white');
+                badge.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+
+                if (q.options[index].isCorrect) {
+                    // This is the correct answer
+                    btn.classList.remove('border-gray-200');
+                    btn.classList.add('border-green-500', 'bg-green-50');
+                    badge.classList.add('bg-green-600', 'text-white', 'border-green-600');
+                    iconContainer.innerHTML = '<i class="fa-solid fa-circle-check text-green-500"></i>';
+                } else if (optId === selectedOptionId && !isCorrect) {
+                    // Selected wrong answer
+                    btn.classList.remove('border-gray-200');
+                    btn.classList.add('border-red-500', 'bg-red-50');
+                    badge.classList.add('bg-red-600', 'text-white', 'border-red-600');
+                    iconContainer.innerHTML = '<i class="fa-solid fa-circle-xmark text-red-500"></i>';
+                } else {
+                    // Other wrong unselected answers (dim them)
+                    btn.classList.add('opacity-50');
+                    badge.classList.add('bg-gray-100', 'text-gray-600');
+                }
+            });
+
+            // Construct and show feedback
+            elements.feedbackContent.innerHTML = '';
+            
+            // First highlight the option the user clicked
+            const userClickedComment = document.createElement('div');
+            userClickedComment.className = `p-3 rounded-lg border-l-4 ${isCorrect ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'} mb-4`;
+            userClickedComment.innerHTML = `<p><strong>Alternativa ${selectedOptionId} (Sua resposta):</strong> ${q.comments[selectedOptionId]}</p>`;
+            elements.feedbackContent.appendChild(userClickedComment);
+
+            // Then show comments for all options clearly
+            Object.keys(q.comments).forEach(key => {
+                if(key !== selectedOptionId) {
+                    const isCor = q.options.find(o => o.id === key).isCorrect;
+                    const comm = document.createElement('div');
+                    comm.className = `p-3 rounded-lg border-l-4 border-gray-300 bg-white`;
+                    comm.innerHTML = `<p><strong>Alternativa ${key}${isCor ? ' (Correta)' : ''}:</strong> ${q.comments[key]}</p>`;
+                    elements.feedbackContent.appendChild(comm);
+                }
+            });
+
+            elements.feedbackContainer.classList.remove('hidden');
+            
+            // Switch buttons
+            elements.verifyBtn.classList.add('hidden');
+            
+            if(currentQuestionIndex === questionsData.length - 1) {
+                elements.nextBtn.innerHTML = 'Ver Resultados <i class="fa-solid fa-flag-checkered ml-2"></i>';
+                elements.nextBtn.classList.remove('bg-gray-800', 'hover:bg-gray-900');
+                elements.nextBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            }
+            elements.nextBtn.classList.remove('hidden');
+            
+            // Scroll mildly so user sees comments
+            setTimeout(() => {
+                elements.feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questionsData.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            elements.quizScreen.classList.add('hidden');
+            elements.scoreDisplay.classList.add('hidden');
+            elements.resultsScreen.classList.remove('hidden');
+            
+            elements.finalScore.innerText = score;
+            
+            let percentage = (score / questionsData.length) * 100;
+            
+            if(percentage >= 80) {
+                elements.resultIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-5xl bg-green-100 text-green-600";
+                elements.resultIcon.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+                elements.resultTitle.innerText = "Excelente Desempenho!";
+                elements.resultMessage.innerText = "Seu raciocínio clínico está afiado e pronto para as provas. Parabéns!";
+            } else if (percentage >= 50) {
+                elements.resultIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-5xl bg-yellow-100 text-yellow-600";
+                elements.resultIcon.innerHTML = '<i class="fa-solid fa-star-half-stroke"></i>';
+                elements.resultTitle.innerText = "Bom Trabalho!";
+                elements.resultMessage.innerText = "Você tem uma boa base, mas revisar os comentários será muito produtivo para solidificar o conhecimento.";
+            } else {
+                elements.resultIcon.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-5xl bg-red-100 text-red-600";
+                elements.resultIcon.innerHTML = '<i class="fa-solid fa-book-medical"></i>';
+                elements.resultTitle.innerText = "Hora de Revisar!";
+                elements.resultMessage.innerText = "Essas questões são difíceis. Use o gabarito comentado ao máximo para revisar os conceitos fisiopatológicos.";
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            elements.scoreCount.innerText = '0';
+            elements.resultsScreen.classList.add('hidden');
+            elements.welcomeScreen.classList.remove('hidden');
+            // reset next button if it was changed to finish
+            elements.nextBtn.innerHTML = 'Próxima <i class="fa-solid fa-arrow-right ml-2"></i>';
+            elements.nextBtn.classList.add('bg-gray-800', 'hover:bg-gray-900');
+            elements.nextBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+        }
+    </script>
+</body>
+</html>
